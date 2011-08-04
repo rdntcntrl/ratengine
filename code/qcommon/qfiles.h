@@ -52,6 +52,10 @@ QVM files
 
 #define	VM_MAGIC			0x12721444
 #define	VM_MAGIC_VER2	0x12721445
+
+/* 'NTVE', but backwards because the QVM format is little-endian */
+#define	VM_MAGIC_USE_NATIVE	0x4556544E
+
 typedef struct {
 	int		vmMagic;
 

@@ -1444,7 +1444,7 @@ Return the searchpath in "startSearch".
 =================
 */
 
-int FS_FindVM(void **startSearch, char *found, int foundlen, const char *name, int enableDll)
+int FS_FindVM(void **startSearch, char *found, int foundlen, const char *name, int enableDll, int forceDll)
 {
 	searchpath_t *search, *lastSearch;
 	directory_t *dir;
@@ -1468,7 +1468,7 @@ int FS_FindVM(void **startSearch, char *found, int foundlen, const char *name, i
 
 	while(search)
 	{
-		if(search->dir && !fs_numServerPaks)
+		if(search->dir && (forceDll || !fs_numServerPaks))
 		{
 			dir = search->dir;
 
@@ -1491,7 +1491,7 @@ int FS_FindVM(void **startSearch, char *found, int foundlen, const char *name, i
 				return VMI_COMPILED;
 			}
 		}
-		else if(search->pack)
+		else if(search->pack && !forceDll)
 		{
 			pack = search->pack;
 

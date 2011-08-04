@@ -371,6 +371,7 @@ vmHeader_t *VM_LoadQVM( vm_t *vm, qboolean alloc, qboolean unpure)
 	union {
 		vmHeader_t	*h;
 		void				*v;
+		unsigned char	*bytes;
 	} header;
 
 	// load the image
@@ -390,6 +391,54 @@ vmHeader_t *VM_LoadQVM( vm_t *vm, qboolean alloc, qboolean unpure)
 
 	// show where the qvm was loaded from
 	FS_Which(filename, vm->searchPath);
+
+	if (LittleLong( header.h->vmMagic ) == VM_MAGIC_USE_NATIVE) {
+		char module[MAX_OSPATH];
+		char filename[MAX_OSPATH];
+		int retval = -1;
+		void *startSearch = NULL;
+
+		Com_Printf("...which has vmMagic VM_MAGIC_USE_NATIVE.\n");
+
+		if (header.bytes[sizeof(int)] != '\0') {
+			// FS_ReadFileDir guarantees a trailing \0, even if
+			// there wasn't actually one in the file
+			Com_sprintf(module, sizeof(module), "%s/%s",
+				header.bytes + sizeof(int), vm->name);
+			Com_Printf("... trying %s\n", module);
+			startSearch = NULL;
+
+			if (FS_CheckDirTraversal(module)) {
+				Com_Printf("Directory traversal detected! %s\n", module);
+				VM_Free(vm);
+				return NULL;
+			}
+
+			retval = FS_FindVM(&startSearch, filename, sizeof(filename), module, qtrue, qtrue);
+		}
+
+		if (retval != VMI_NATIVE) {
+			Com_sprintf(module, sizeof(module), "%s", vm->name);
+			Com_Printf("... trying %s\n", module);
+			startSearch = NULL;
+
+			retval = FS_FindVM(&startSearch, filename, sizeof(filename), module, qtrue, qtrue);
+		}
+
+		if (retval != VMI_NATIVE) {
+			VM_Free(vm);
+			return NULL;
+		}
+
+		Com_Printf("Loading DLL file %s instead.\n", filename);
+		vm->dllHandle = Sys_LoadGameDll(filename, &vm->entryPoint, VM_DllSyscall);
+		if (!vm->dllHandle) {
+			Com_Printf("Failed to load DLL %s.\n", filename);
+			VM_Free(vm);
+			return NULL;
+		}
+		return header.h;
+	}
 
 	if( LittleLong( header.h->vmMagic ) == VM_MAGIC_VER2 ) {
 		Com_Printf( "...which has vmMagic VM_MAGIC_VER2\n" );
@@ -612,7 +661,7 @@ vm_t *VM_Create( const char *module, intptr_t (*systemCalls)(intptr_t *),
 
 	do
 	{
-		retval = FS_FindVM(&startSearch, filename, sizeof(filename), module, (interpret == VMI_NATIVE));
+		retval = FS_FindVM(&startSearch, filename, sizeof(filename), module, (interpret == VMI_NATIVE), qfalse);
 		
 		if(retval == VMI_NATIVE)
 		{
@@ -643,6 +692,12 @@ vm_t *VM_Create( const char *module, intptr_t (*systemCalls)(intptr_t *),
 		return NULL;
 
 	vm->systemCall = systemCalls;
+
+	if ( vm->dllHandle ) {
+		// it was replaced by a DLL anyway
+		FS_FreeFile( header );
+		return vm;
+	}
 
 	// allocate space for the jump targets, which will be filled in by the compile/prep functions
 	vm->instructionCount = header->instructionCount;
