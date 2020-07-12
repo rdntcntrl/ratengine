@@ -503,8 +503,10 @@ void SV_SpawnServer( char *server, qboolean killBots ) {
 		svs.time += 100;
 	}
 
-	// create a baseline for more efficient communications
-	SV_CreateBaseline ();
+	if (sv_snapBaseline->integer) {
+		// create a baseline for more efficient communications
+		SV_CreateBaseline ();
+	}
 
 	for (i=0 ; i<sv_maxclients->integer ; i++) {
 		// send the new gamestate to all connected clients
@@ -687,6 +689,12 @@ void SV_Init (void)
 	sv_strictAuth = Cvar_Get ("sv_strictAuth", "1", CVAR_ARCHIVE );
 #endif
 	sv_banFile = Cvar_Get("sv_banFile", "serverbans.dat", CVAR_ARCHIVE);
+
+	// disabling the snapshot baseline leads to reduced network efficiency,
+	// but it can be used the size of the initial gamestate packet in case
+	// it causes problems (e.g. when the server has loaded a lot of paks,
+	// or there are many other large configstrings)
+	sv_snapBaseline = Cvar_Get ("sv_snapBaseline", "1", CVAR_PROTECTED );
 
 	// initialize bot cvars so they are listed and can be set before loading the botlib
 	SV_BotInitCvars();
