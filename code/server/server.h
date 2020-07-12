@@ -175,6 +175,7 @@ typedef struct client_s {
 	int				rate;				// bytes / second
 	int				snapshotMsec;		// requests a snapshot every snapshotMsec unless rate choked
 	int				pureAuthentic;
+	int				completelyPure;
 	qboolean  gotCP; // TTimo - additional flag to distinguish between a bad pure checksum, and no cp command at all
 	netchan_t		netchan;
 	// TTimo
@@ -289,6 +290,11 @@ extern	cvar_t	*sv_minPing;
 extern	cvar_t	*sv_maxPing;
 extern	cvar_t	*sv_gametype;
 extern	cvar_t	*sv_pure;
+
+// make sure the client doesn't load any extra pk3's the server doesn't have,
+// but let clients that don't have the latest ui/cgame join
+extern	cvar_t	*sv_pureLimitedCheck;
+
 extern	cvar_t	*sv_floodProtect;
 extern	cvar_t	*sv_lanForceRate;
 #ifndef STANDALONE
