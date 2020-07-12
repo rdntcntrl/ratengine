@@ -284,6 +284,7 @@ static void SV_AddEntToSnapshot( svEntity_t *svEnt, sharedEntity_t *gEnt, snapsh
 	eNums->numSnapshotEntities++;
 }
 
+
 /*
 ===============
 SV_AddEntitiesVisibleFromPoint
@@ -317,6 +318,7 @@ static void SV_AddEntitiesVisibleFromPoint( vec3_t origin, clientSnapshot_t *fra
 	clientpvs = CM_ClusterPVS (clientcluster);
 
 	for ( e = 0 ; e < sv.num_entities ; e++ ) {
+		int broadcast = 0;
 		ent = SV_GentityNum(e);
 
 		// never send entities that aren't linked in
@@ -363,8 +365,13 @@ static void SV_AddEntitiesVisibleFromPoint( vec3_t origin, clientSnapshot_t *fra
 
 		// broadcast entities are always sent
 		if ( ent->r.svFlags & SVF_BROADCAST ) {
-			SV_AddEntToSnapshot( svEnt, ent, eNums );
-			continue;
+			if (ent->r.svFlags & SVF_MARKBCAST) {
+				ent->s.time2 = 1;
+				broadcast = 1;
+			} else {
+				SV_AddEntToSnapshot( svEnt, ent, eNums );
+				continue;
+			}
 		}
 
 		// ignore if not touching a PV leaf
@@ -373,6 +380,9 @@ static void SV_AddEntitiesVisibleFromPoint( vec3_t origin, clientSnapshot_t *fra
 			// doors can legally straddle two areas, so
 			// we may need to check another one
 			if ( !CM_AreasConnected( clientarea, svEnt->areanum2 ) ) {
+				if (broadcast) {
+					SV_AddEntToSnapshot( svEnt, ent, eNums );
+				}
 				continue;		// blocked by a door
 			}
 		}
@@ -381,6 +391,9 @@ static void SV_AddEntitiesVisibleFromPoint( vec3_t origin, clientSnapshot_t *fra
 
 		// check individual leafs
 		if ( !svEnt->numClusters ) {
+			if (broadcast) {
+				SV_AddEntToSnapshot( svEnt, ent, eNums );
+			}
 			continue;
 		}
 		l = 0;
@@ -401,11 +414,21 @@ static void SV_AddEntitiesVisibleFromPoint( vec3_t origin, clientSnapshot_t *fra
 					}
 				}
 				if ( l == svEnt->lastCluster ) {
+					if (broadcast) {
+						SV_AddEntToSnapshot( svEnt, ent, eNums );
+					}
 					continue;	// not visible
 				}
 			} else {
+				if (broadcast) {
+					SV_AddEntToSnapshot( svEnt, ent, eNums );
+				}
 				continue;
 			}
+		}
+
+		if (broadcast) {
+			ent->s.time2 = 0;
 		}
 
 		// add it
