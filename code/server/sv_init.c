@@ -568,7 +568,13 @@ void SV_SpawnServer( char *server, qboolean killBots ) {
 			Com_Printf( "WARNING: sv_pure set but no PK3 files loaded\n" );
 		}
 		p = FS_LoadedPakNames();
-		Cvar_Set( "sv_pakNames", p );
+		if (sv_sendPakNames->integer) {
+			Cvar_Set( "sv_pakNamesReal", "" );
+			Cvar_Set( "sv_pakNames", p );
+		} else {
+			Cvar_Set( "sv_pakNames", "" );
+			Cvar_Set( "sv_pakNamesReal", p );
+		}
 
 		// we need to touch the cgame and ui qvm because they could be in
 		// separate pk3 files and the client will need to download the pk3
@@ -579,6 +585,7 @@ void SV_SpawnServer( char *server, qboolean killBots ) {
 	else {
 		Cvar_Set( "sv_paks", "" );
 		Cvar_Set( "sv_pakNames", "" );
+		Cvar_Set( "sv_pakNamesReal", "" );
 	}
 	// the server sends these to the clients so they can figure
 	// out which pk3s should be auto-downloaded
@@ -660,6 +667,9 @@ void SV_Init (void)
 	Cvar_Get ("sv_pakNames", "", CVAR_SYSTEMINFO | CVAR_ROM );
 	Cvar_Get ("sv_referencedPaks", "", CVAR_SYSTEMINFO | CVAR_ROM );
 	Cvar_Get ("sv_referencedPakNames", "", CVAR_SYSTEMINFO | CVAR_ROM );
+
+	Cvar_Get ("sv_pakNamesReal", "", CVAR_ROM ); // in case sv_pakNames is not transmitted
+	sv_sendPakNames = Cvar_Get ("sv_sendPakNames", "1", CVAR_PROTECTED );
 
 	// server vars
 	sv_rconPassword = Cvar_Get ("rconPassword", "", CVAR_TEMP );
