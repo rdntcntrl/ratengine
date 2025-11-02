@@ -385,6 +385,8 @@ void SV_DirectConnect( netadr_t from ) {
 			break;
 		}
 	}
+
+	Info_SetValueForKey(userinfo, "pure", "0");
 	
 	// don't let "ip" overflow userinfo string
 	if ( NET_IsLocalAddress (from) )
@@ -1236,6 +1238,7 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 	int nServerChkSum[1024];
 	const char *pPaks, *pArg;
 	qboolean bGood = qtrue;
+	int halfPure = 0;
 
 	// if we are pure, we "expect" the client to load certain things from 
 	// certain pk3 files, namely we want the client to have loaded the
@@ -1282,14 +1285,22 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 			// verify first to be the cgame checksum
 			pArg = Cmd_Argv(nCurArg++);
 			if (!pArg || *pArg == '@' || atoi(pArg) != nChkSum1 ) {
-				bGood = qfalse;
-				break;
+				if (!sv_pureLimitedCheck->integer) {
+					bGood = qfalse;
+					break;
+				} else {
+					halfPure = 1;
+				}
 			}
 			// verify the second to be the ui checksum
 			pArg = Cmd_Argv(nCurArg++);
 			if (!pArg || *pArg == '@' || atoi(pArg) != nChkSum2 ) {
-				bGood = qfalse;
-				break;
+				if (!sv_pureLimitedCheck->integer) {
+					bGood = qfalse;
+					break;
+				} else {
+					halfPure = 1;
+				}
 			}
 			// should be sitting at the delimeter now
 			pArg = Cmd_Argv(nCurArg++);
@@ -1368,9 +1379,15 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 
 		if (bGood) {
 			cl->pureAuthentic = 1;
+			if (sv_pureLimitedCheck->integer) {
+				cl->completelyPure = halfPure ? 0 : 1;
+			} else {
+				cl->completelyPure = 1;
+			}
 		} 
 		else {
 			cl->pureAuthentic = 0;
+			cl->completelyPure = 0;
 			cl->lastSnapshotTime = 0;
 			cl->state = CS_ACTIVE;
 			SV_SendClientSnapshot( cl );
@@ -1472,6 +1489,8 @@ void SV_UserinfoChanged( client_t *cl ) {
 		cl->hasVoip = !Q_stricmp( val, "opus" );
 	}
 #endif
+
+	Info_SetValueForKey(cl->userinfo, "pure", cl->completelyPure ? "1" : "0");
 
 	// TTimo
 	// maintain the IP information
