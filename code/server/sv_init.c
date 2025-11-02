@@ -706,6 +706,8 @@ void SV_Init (void)
 	// or there are many other large configstrings)
 	sv_snapBaseline = Cvar_Get ("sv_snapBaseline", "1", CVAR_PROTECTED );
 
+	sv_ratEngine = Cvar_Get ("sv_ratEngine", "1", CVAR_ROM | CVAR_INIT );
+
 	// initialize bot cvars so they are listed and can be set before loading the botlib
 	SV_BotInitCvars();
 

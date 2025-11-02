@@ -298,6 +298,7 @@ extern	cvar_t	*sv_banFile;
 
 extern	cvar_t	*sv_sendPakNames;
 extern	cvar_t	*sv_snapBaseline;
+extern	cvar_t	*sv_ratEngine;
 
 extern	serverBan_t serverBans[SERVER_MAXBANS];
 extern	int serverBansCount;
