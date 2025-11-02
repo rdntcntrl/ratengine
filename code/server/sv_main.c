@@ -64,6 +64,7 @@ cvar_t	*sv_strictAuth;
 cvar_t	*sv_banFile;
 
 cvar_t	*sv_sendPakNames;
+cvar_t	*sv_snapBaseline;
 
 serverBan_t serverBans[SERVER_MAXBANS];
 int serverBansCount = 0;
